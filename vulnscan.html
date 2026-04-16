@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VulnScan ++ — Web Security Auditor</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22' fill='none'><rect width='22' height='22' fill='%23080808'/><path d='M11 2L4 5.8v6.4c0 3.5 2.9 6.8 7 8 4.1-1.2 7-4.5 7-8V5.8L11 2z' stroke='%2339d353' stroke-width='1.4' stroke-linejoin='round'/><path d='M8 11l2 2 4-4' stroke='%2339d353' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg-0:#080808;--bg-1:#101010;--bg-2:#181818;--bg-3:#212121;
+  --border:#272727;--border-hi:#383838;
+  --text-pri:#e4e4e4;--text-sec:#888;--text-dim:#4a4a4a;
+  --accent:#39d353;--accent-bg:#0d2015;--accent-dim:#1b4028;
+  --c-crit:#ff453a;--c-crit-bg:#2a0e0c;--c-crit-bd:#501a17;
+  --c-high:#ff9f0a;--c-high-bg:#281a04;--c-high-bd:#4f3508;
+  --c-med:#ffd60a;--c-med-bg:#231c00;--c-med-bd:#463800;
+  --c-low:#0a84ff;--c-low-bg:#031628;--c-low-bd:#073060;
+  --c-info:#636366;--c-info-bg:#151515;--c-info-bd:#2e2e2e;
+  --mono:'JetBrains Mono','Fira Code','Cascadia Code','Consolas','Courier New',monospace;
+  --sans:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;
+  --r:4px;--r-lg:8px;
+}
+html{font-size:14px;scroll-behavior:smooth;}
+body{background:var(--bg-0);color:var(--text-pri);font-family:var(--sans);min-height:100vh;line-height:1.5;}
+::-webkit-scrollbar{width:6px;height:6px;}
+::-webkit-scrollbar-track{background:var(--bg-0);}
+::-webkit-scrollbar-thumb{background:var(--border-hi);border-radius:3px;}
+::-webkit-scrollbar-thumb:hover{background:var(--text-dim);}
+.header{background:var(--bg-1);border-bottom:1px solid var(--border);padding:10px 20px;display:flex;align-items:center;gap:20px;position:sticky;top:0;z-index:200;flex-wrap:wrap;}
+.logo{font-family:var(--mono);font-size:1rem;font-weight:700;color:var(--accent);letter-spacing:2px;white-space:nowrap;display:flex;align-items:center;gap:10px;flex-shrink:0;}
+.logo svg{flex-shrink:0;}
+.logo .sub{color:var(--text-dim);font-weight:400;font-size:0.78rem;letter-spacing:1px;}
+.api-row{display:flex;align-items:center;gap:8px;flex:1;min-width:260px;}
+.api-label{font-family:var(--mono);font-size:0.72rem;color:var(--text-dim);white-space:nowrap;letter-spacing:1px;}
+.api-input{flex:1;background:var(--bg-0);border:1px solid var(--border);border-radius:var(--r);color:var(--text-pri);font-family:var(--mono);font-size:0.78rem;padding:6px 10px;outline:none;transition:border-color .15s;min-width:0;}
+.api-input:focus{border-color:var(--accent);}
+.api-input::placeholder{color:var(--text-dim);}
+.btn-keyfile{background:var(--bg-3);border:1px solid var(--border);border-radius:var(--r);color:var(--text-sec);cursor:pointer;font-size:0.85rem;padding:5px 8px;flex-shrink:0;transition:border-color .15s;}
+.btn-keyfile:hover{border-color:var(--accent);}
+.main{max-width:1060px;margin:0 auto;padding:24px 20px 80px;}
+.drop-zone{border:2px dashed var(--border-hi);border-radius:var(--r-lg);padding:36px 24px;text-align:center;cursor:pointer;transition:border-color .2s,background .2s;background:var(--bg-1);position:relative;margin-bottom:14px;user-select:none;}
+.drop-zone:hover,.drop-zone.over{border-color:var(--accent);background:var(--accent-bg);}
+.drop-zone input[type="file"]{display:none;}
+.drop-icon{font-size:1.8rem;margin-bottom:10px;color:var(--text-sec);line-height:1;}
+.drop-main{font-family:var(--mono);font-size:0.88rem;color:var(--text-pri);margin-bottom:5px;}
+.drop-main em{color:var(--accent);font-style:normal;}
+.drop-sub{font-size:0.78rem;color:var(--text-sec);margin-bottom:10px;}
+.drop-types{font-family:var(--mono);font-size:0.68rem;color:var(--text-dim);line-height:1.8;margin-top:8px;}
+.pick-link{color:var(--accent);cursor:pointer;text-decoration:underline;text-underline-offset:2px;}
+.pick-link:hover{color:#4dff6e;}
+.file-list-wrap{display:none;margin-bottom:14px;}
+.file-list-wrap.show{display:block;}
+.list-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;}
+.list-title{font-family:var(--mono);font-size:0.7rem;letter-spacing:1px;text-transform:uppercase;color:var(--text-dim);}
+.btn-txt{background:none;border:none;color:var(--text-dim);font-family:var(--mono);font-size:0.72rem;cursor:pointer;padding:2px 6px;border-radius:var(--r);transition:color .15s;}
+.btn-txt:hover{color:var(--c-crit);}
+.file-list{background:var(--bg-1);border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden;}
+.file-item{display:flex;align-items:center;gap:10px;padding:7px 12px;border-bottom:1px solid var(--border);transition:background .1s;}
+.file-item:last-child{border-bottom:none;}
+.file-item:hover{background:var(--bg-2);}
+.f-ext{font-family:var(--mono);font-size:0.68rem;padding:2px 6px;border-radius:3px;background:var(--bg-3);color:var(--accent);border:1px solid var(--accent-dim);min-width:38px;text-align:center;flex-shrink:0;}
+.f-name{flex:1;font-family:var(--mono);font-size:0.8rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-pri);}
+.f-size{font-family:var(--mono);font-size:0.68rem;color:var(--text-dim);white-space:nowrap;}
+.f-del{background:none;border:none;color:var(--text-dim);cursor:pointer;width:22px;height:22px;border-radius:3px;font-size:0.85rem;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .15s;line-height:1;}
+.f-del:hover{color:var(--c-crit);background:var(--c-crit-bg);}
+.warning{display:none;padding:8px 12px;border-radius:var(--r);font-family:var(--mono);font-size:0.78rem;margin-bottom:12px;}
+.warning.show{display:block;}
+.warning.size{background:var(--c-high-bg);border:1px solid var(--c-high-bd);color:var(--c-high);}
+.controls{display:flex;gap:10px;margin-bottom:24px;}
+.btn-scan{background:var(--accent);color:#000;border:none;border-radius:var(--r);padding:9px 22px;font-family:var(--mono);font-size:0.82rem;font-weight:700;cursor:pointer;letter-spacing:1px;transition:all .15s;display:flex;align-items:center;gap:8px;}
+.btn-scan:hover:not(:disabled){background:#4dff6e;transform:translateY(-1px);}
+.btn-scan:active:not(:disabled){transform:translateY(0);}
+.btn-scan:disabled{opacity:.35;cursor:not-allowed;transform:none;}
+.btn-reset{background:var(--bg-2);color:var(--text-sec);border:1px solid var(--border);border-radius:var(--r);padding:9px 16px;font-family:var(--mono);font-size:0.78rem;cursor:pointer;transition:all .15s;}
+.btn-reset:hover{border-color:var(--border-hi);color:var(--text-pri);}
+.loading{display:none;background:var(--bg-1);border:1px solid var(--border);border-radius:var(--r-lg);padding:32px 24px;text-align:center;margin-bottom:24px;}
+.loading.show{display:block;}
+.loading-title{font-family:var(--mono);font-size:0.88rem;color:var(--accent);letter-spacing:2px;margin-bottom:18px;}
+.scan-track{width:100%;height:2px;background:var(--bg-3);border-radius:2px;overflow:hidden;margin-bottom:18px;}
+.scan-bar{height:100%;width:35%;background:linear-gradient(90deg,transparent,var(--accent),transparent);border-radius:2px;animation:sweep 1.4s ease-in-out infinite;}
+@keyframes sweep{0%{transform:translateX(-150%);}100%{transform:translateX(430%);}}
+.loading-sub{font-size:0.8rem;color:var(--text-sec);margin-bottom:10px;}
+.loading-files{font-family:var(--mono);font-size:0.72rem;color:var(--text-dim);}
+.error-box{display:none;background:var(--c-crit-bg);border:1px solid var(--c-crit-bd);border-radius:var(--r-lg);padding:14px 16px;margin-bottom:24px;}
+.error-box.show{display:block;}
+.error-hd{font-family:var(--mono);font-size:0.82rem;color:var(--c-crit);margin-bottom:6px;}
+.error-body{font-family:var(--mono);font-size:0.76rem;color:var(--text-sec);white-space:pre-wrap;word-break:break-word;}
+.results{display:none;}
+.results.show{display:block;}
+.summary{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:18px;padding:14px 16px;background:var(--bg-1);border:1px solid var(--border);border-radius:var(--r-lg);}
+.sum-label{font-family:var(--mono);font-size:0.68rem;letter-spacing:1px;text-transform:uppercase;color:var(--text-dim);margin-right:4px;}
+.sbadge{display:flex;align-items:center;gap:7px;padding:5px 11px;border-radius:var(--r);font-family:var(--mono);font-size:0.75rem;font-weight:600;cursor:pointer;border:1px solid transparent;transition:all .15s;user-select:none;}
+.sbadge:hover{filter:brightness(1.15);}
+.sbadge.active{outline:2px solid currentColor;outline-offset:2px;}
+.sbadge.all{background:var(--bg-3);color:var(--text-pri);border-color:var(--border-hi);}
+.sbadge.crit{background:var(--c-crit-bg);color:var(--c-crit);border-color:var(--c-crit-bd);}
+.sbadge.high{background:var(--c-high-bg);color:var(--c-high);border-color:var(--c-high-bd);}
+.sbadge.med{background:var(--c-med-bg);color:var(--c-med);border-color:var(--c-med-bd);}
+.sbadge.low{background:var(--c-low-bg);color:var(--c-low);border-color:var(--c-low-bd);}
+.sbadge.info{background:var(--c-info-bg);color:var(--c-info);border-color:var(--c-info-bd);}
+.sbadge-n{font-size:0.9rem;font-weight:700;}
+.filter-row{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap;}
+.filter-lbl{font-family:var(--mono);font-size:0.72rem;color:var(--text-dim);}
+.filter-sel{background:var(--bg-2);border:1px solid var(--border);border-radius:var(--r);color:var(--text-pri);font-family:var(--mono);font-size:0.75rem;padding:5px 8px;outline:none;cursor:pointer;transition:border-color .15s;}
+.filter-sel:focus{border-color:var(--accent);}
+.result-count{font-family:var(--mono);font-size:0.72rem;color:var(--text-dim);margin-left:auto;}
+.btn-export{background:var(--bg-2);border:1px solid var(--border);color:var(--text-sec);border-radius:var(--r);padding:5px 11px;font-family:var(--mono);font-size:0.73rem;cursor:pointer;transition:all .15s;flex-shrink:0;}
+.btn-export:hover{border-color:var(--accent);color:var(--accent);}
+.findings{display:flex;flex-direction:column;gap:8px;}
+.card{background:var(--bg-1);border:1px solid var(--border);border-left:3px solid var(--border-hi);border-radius:var(--r-lg);overflow:hidden;transition:border-color .15s;}
+.card.crit{border-left-color:var(--c-crit);}
+.card.high{border-left-color:var(--c-high);}
+.card.med{border-left-color:var(--c-med);}
+.card.low{border-left-color:var(--c-low);}
+.card.info{border-left-color:var(--c-info);}
+.card-hd{display:flex;align-items:flex-start;gap:12px;padding:13px 15px;cursor:pointer;user-select:none;transition:background .1s;}
+.card-hd:hover{background:var(--bg-2);}
+.sev-pill{font-family:var(--mono);font-size:0.63rem;font-weight:700;padding:3px 7px;border-radius:3px;text-transform:uppercase;letter-spacing:1px;white-space:nowrap;flex-shrink:0;margin-top:2px;border:1px solid transparent;}
+.sev-pill.crit{background:var(--c-crit-bg);color:var(--c-crit);border-color:var(--c-crit-bd);}
+.sev-pill.high{background:var(--c-high-bg);color:var(--c-high);border-color:var(--c-high-bd);}
+.sev-pill.med{background:var(--c-med-bg);color:var(--c-med);border-color:var(--c-med-bd);}
+.sev-pill.low{background:var(--c-low-bg);color:var(--c-low);border-color:var(--c-low-bd);}
+.sev-pill.info{background:var(--c-info-bg);color:var(--c-info);border-color:var(--c-info-bd);}
+.card-meta{flex:1;min-width:0;}
+.card-title{font-family:var(--mono);font-size:0.88rem;font-weight:600;color:var(--text-pri);margin-bottom:3px;}
+.card-loc{font-family:var(--mono);font-size:0.72rem;color:var(--text-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.card-loc .filename{color:var(--accent);}
+.chevron{color:var(--text-dim);font-size:0.75rem;flex-shrink:0;margin-top:3px;transition:transform .2s;}
+.card.open .chevron{transform:rotate(180deg);}
+.card-body{display:none;border-top:1px solid var(--border);}
+.card.open .card-body{display:block;}
+.snippet{background:#0c0f14;border-bottom:1px solid var(--border);padding:11px 15px;font-family:var(--mono);font-size:0.77rem;color:#c9d1d9;overflow-x:auto;white-space:pre;line-height:1.65;max-height:180px;}
+.section{padding:13px 15px;border-bottom:1px solid var(--border);}
+.section:last-child{border-bottom:none;}
+.sec-title{font-family:var(--mono);font-size:0.67rem;text-transform:uppercase;letter-spacing:1px;color:var(--text-dim);margin-bottom:7px;display:flex;align-items:center;gap:5px;}
+.sec-title.exploit{color:var(--c-crit);}
+.sec-title.impact{color:var(--c-high);}
+.sec-title.fix{color:var(--accent);}
+.sec-body{font-size:0.82rem;color:var(--text-sec);line-height:1.7;}
+.sec-body code{font-family:var(--mono);background:var(--bg-3);color:var(--accent);padding:1px 5px;border-radius:3px;font-size:0.75rem;}
+.empty{display:none;text-align:center;padding:56px 24px;background:var(--bg-1);border:1px solid var(--border);border-radius:var(--r-lg);}
+.empty.show{display:block;}
+.empty-icon{font-size:2.2rem;margin-bottom:14px;}
+.empty-title{font-family:var(--mono);font-size:0.95rem;color:var(--accent);margin-bottom:6px;}
+.empty-sub{font-size:0.8rem;color:var(--text-dim);}
+.url-section{margin-bottom:14px;}
+.url-label{font-family:var(--mono);font-size:0.7rem;letter-spacing:1px;text-transform:uppercase;color:var(--text-dim);margin-bottom:6px;display:flex;align-items:center;gap:6px;}
+.url-row{display:flex;gap:8px;align-items:center;}
+.url-input{flex:1;background:var(--bg-1);border:1px solid var(--border);border-radius:var(--r);color:var(--text-pri);font-family:var(--mono);font-size:0.8rem;padding:9px 12px;outline:none;transition:border-color .15s;min-width:0;}
+.url-input:focus{border-color:var(--accent);}
+.url-input::placeholder{color:var(--text-dim);}
+.btn-fetch{background:var(--bg-3);border:1px solid var(--border);border-radius:var(--r);color:var(--accent);font-family:var(--mono);font-size:0.78rem;font-weight:700;padding:9px 16px;cursor:pointer;white-space:nowrap;flex-shrink:0;transition:all .15s;letter-spacing:1px;}
+.btn-fetch:hover:not(:disabled){border-color:var(--accent);background:var(--accent-bg);}
+.btn-fetch:disabled{opacity:.4;cursor:not-allowed;}
+.url-status{font-family:var(--mono);font-size:0.72rem;margin-top:6px;min-height:18px;display:flex;align-items:center;gap:6px;}
+.url-status.ok{color:var(--accent);}
+.url-status.err{color:var(--c-crit);}
+.url-status.inf{color:var(--text-dim);}
+.provider-sel,.model-sel{background:var(--bg-0);border:1px solid var(--border);border-radius:var(--r);color:var(--text-pri);font-family:var(--mono);font-size:0.75rem;padding:5px 8px;outline:none;cursor:pointer;transition:border-color .15s;flex-shrink:0;}
+.provider-sel{min-width:110px;color:var(--accent);font-weight:600;}
+.model-sel{min-width:160px;}
+.provider-sel:focus,.model-sel:focus{border-color:var(--accent);}
+.provider-sel option,.model-sel option{background:var(--bg-1);color:var(--text-pri);}
+.chat-section{border-top:1px solid var(--border);background:#080c10;}
+.chat-toggle{width:100%;background:none;border:none;padding:9px 15px;display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--text-dim);font-family:var(--mono);font-size:0.72rem;letter-spacing:1px;text-transform:uppercase;transition:color .15s,background .15s;text-align:left;}
+.chat-toggle:hover{color:var(--accent);background:var(--accent-bg);}
+.chat-toggle .ct-dot{width:6px;height:6px;border-radius:50%;background:var(--accent);flex-shrink:0;}
+.chat-toggle .ct-chevron{margin-left:auto;font-size:0.65rem;transition:transform .2s;}
+.chat-section.open .ct-chevron{transform:rotate(180deg);}
+.chat-body{display:none;padding:0;}
+.chat-section.open .chat-body{display:flex;flex-direction:column;}
+.chat-msgs{max-height:340px;overflow-y:auto;padding:12px 15px;display:flex;flex-direction:column;gap:10px;}
+.chat-msg{display:flex;flex-direction:column;gap:4px;max-width:92%;}
+.chat-msg.user{align-self:flex-end;align-items:flex-end;}
+.chat-msg.ai{align-self:flex-start;align-items:flex-start;}
+.chat-msg-label{font-family:var(--mono);font-size:0.62rem;letter-spacing:1px;text-transform:uppercase;}
+.chat-msg.user .chat-msg-label{color:var(--accent);}
+.chat-msg.ai .chat-msg-label{color:var(--text-dim);}
+.chat-bubble{padding:9px 12px;border-radius:6px;font-size:0.81rem;line-height:1.7;color:var(--text-pri);white-space:pre-wrap;word-break:break-word;}
+.chat-msg.user .chat-bubble{background:var(--accent-dim);border:1px solid var(--accent-bg);color:var(--accent);font-family:var(--mono);}
+.chat-msg.ai .chat-bubble{background:var(--bg-2);border:1px solid var(--border);}
+.chat-bubble code{font-family:var(--mono);background:var(--bg-3);color:#c9d1d9;padding:1px 5px;border-radius:3px;font-size:0.74rem;}
+.chat-bubble pre{background:#0c0f14;border:1px solid var(--border);border-radius:4px;padding:10px 12px;margin:6px 0;overflow-x:auto;font-family:var(--mono);font-size:0.74rem;line-height:1.55;color:#c9d1d9;}
+.chat-bubble pre code{background:none;padding:0;color:inherit;}
+.chat-file-btn{background:var(--accent-bg);border:1px solid var(--accent-dim);color:var(--accent);font-family:var(--mono);font-size:0.72rem;padding:4px 10px;border-radius:var(--r);cursor:pointer;margin-top:6px;transition:background .15s;display:inline-flex;align-items:center;gap:5px;}
+.chat-file-btn:hover{background:var(--accent-dim);}
+.chat-thinking{display:flex;align-items:center;gap:6px;padding:8px 12px;background:var(--bg-2);border:1px solid var(--border);border-radius:6px;font-family:var(--mono);font-size:0.72rem;color:var(--text-dim);}
+.chat-thinking span{animation:blink 1.2s ease-in-out infinite;}
+.chat-thinking span:nth-child(2){animation-delay:.2s;}
+.chat-thinking span:nth-child(3){animation-delay:.4s;}
+@keyframes blink{0%,80%,100%{opacity:.3}40%{opacity:1}}
+.chat-input-row{display:flex;gap:8px;padding:10px 15px 12px;border-top:1px solid var(--border);background:var(--bg-1);align-items:flex-end;}
+.chat-quick-btns{display:flex;gap:6px;padding:0 15px 8px;flex-wrap:wrap;}
+.btn-quick{background:var(--bg-3);border:1px solid var(--border);color:var(--text-sec);font-family:var(--mono);font-size:0.68rem;padding:4px 9px;border-radius:12px;cursor:pointer;transition:all .15s;white-space:nowrap;}
+.btn-quick:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-bg);}
+.chat-input{flex:1;background:var(--bg-0);border:1px solid var(--border);border-radius:var(--r);color:var(--text-pri);font-family:var(--mono);font-size:0.78rem;padding:7px 10px;resize:none;outline:none;line-height:1.5;min-height:36px;max-height:120px;overflow-y:auto;transition:border-color .15s;}
+.chat-input:focus{border-color:var(--accent);}
+.chat-input::placeholder{color:var(--text-dim);}
+.btn-chat-send{background:var(--accent);border:none;border-radius:var(--r);color:#000;font-family:var(--mono);font-size:0.78rem;font-weight:700;padding:7px 14px;cursor:pointer;white-space:nowrap;flex-shrink:0;transition:background .15s;height:36px;align-self:flex-end;}
+.btn-chat-send:hover{background:#4dff6e;}
+.btn-chat-send:disabled{opacity:.4;cursor:not-allowed;}
+.btn-info{background:none;border:1px solid var(--border);border-radius:50%;color:var(--text-dim);cursor:pointer;width:20px;height:20px;font-size:0.65rem;font-family:var(--mono);font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .15s;line-height:1;padding:0;}
+.btn-info:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-bg);}
+.api-info-popup{display:none;position:fixed;top:52px;right:20px;z-index:500;width:340px;background:var(--bg-1);border:1px solid var(--border-hi);border-radius:var(--r-lg);box-shadow:0 8px 40px rgba(0,0,0,.7);overflow:hidden;}
+.api-info-popup.show{display:block;}
+.aip-header{background:var(--bg-2);border-bottom:1px solid var(--border);padding:10px 14px;display:flex;align-items:center;justify-content:space-between;}
+.aip-title{font-family:var(--mono);font-size:0.72rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-pri);}
+.aip-close{background:none;border:none;color:var(--text-dim);cursor:pointer;font-size:0.9rem;padding:0 2px;line-height:1;transition:color .15s;}
+.aip-close:hover{color:var(--c-crit);}
+.aip-body{padding:14px;display:flex;flex-direction:column;gap:12px;max-height:75vh;overflow-y:auto;}
+.aip-what{font-size:0.78rem;color:var(--text-sec);line-height:1.65;padding-bottom:10px;border-bottom:1px solid var(--border);}
+.aip-section-title{font-family:var(--mono);font-size:0.66rem;letter-spacing:1px;text-transform:uppercase;color:var(--text-dim);margin-bottom:6px;}
+.aip-providers{display:flex;flex-direction:column;gap:6px;}
+.aip-provider{display:flex;align-items:flex-start;gap:10px;padding:8px 10px;border-radius:var(--r);border:1px solid var(--border);background:var(--bg-2);transition:border-color .15s;}
+.aip-provider.free-pick{border-color:var(--accent-dim);background:var(--accent-bg);}
+.aip-provider-name{font-family:var(--mono);font-size:0.75rem;font-weight:600;color:var(--text-pri);white-space:nowrap;}
+.aip-provider.free-pick .aip-provider-name{color:var(--accent);}
+.aip-badge-free{font-family:var(--mono);font-size:0.6rem;font-weight:700;letter-spacing:1px;padding:1px 5px;border-radius:3px;background:var(--accent-dim);color:var(--accent);border:1px solid var(--accent-dim);white-space:nowrap;}
+.aip-badge-paid{font-family:var(--mono);font-size:0.6rem;letter-spacing:1px;padding:1px 5px;border-radius:3px;background:var(--bg-3);color:var(--text-dim);border:1px solid var(--border);white-space:nowrap;}
+.aip-provider-desc{font-size:0.74rem;color:var(--text-sec);line-height:1.5;flex:1;}
+.aip-provider-link{font-family:var(--mono);font-size:0.7rem;color:var(--accent);text-decoration:none;white-space:nowrap;flex-shrink:0;margin-top:1px;}
+.aip-provider-link:hover{color:#4dff6e;text-decoration:underline;}
+.aip-groq-steps{background:var(--bg-0);border:1px solid var(--accent-dim);border-radius:var(--r);padding:10px 12px;font-size:0.75rem;color:var(--text-sec);line-height:1.8;}
+.aip-groq-steps strong{display:block;font-family:var(--mono);font-size:0.68rem;color:var(--accent);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;}
+.aip-groq-steps ol{padding-left:16px;margin:0;}
+.aip-groq-steps li{margin-bottom:2px;}
+.aip-groq-steps a{color:var(--accent);}
+.aip-groq-steps a:hover{color:#4dff6e;}
+.scan-chat-section{border:1px solid var(--accent-dim);border-radius:var(--r-lg);margin-bottom:14px;overflow:hidden;background:#060b10;}
+.scan-chat-section .chat-toggle{padding:11px 15px;font-size:0.74rem;letter-spacing:1.5px;}
+.scan-chat-section .chat-toggle .ct-dot{background:var(--accent);box-shadow:0 0 6px var(--accent);}
+.scan-chat-section .chat-toggle:hover{background:var(--accent-bg);color:var(--accent);}
+@media(max-width:600px){
+  .header{padding:8px 14px;gap:12px;}
+  .main{padding:16px 14px 50px;}
+  .summary{gap:6px;}
+  .sbadge{padding:4px 8px;font-size:0.7rem;}
+  .filter-row{gap:6px;}
+  .result-count{display:none;}
+  .model-sel{min-width:120px;}
+}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="logo">
+    <svg width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M11 2L4 5.8v6.4c0 3.5 2.9 6.8 7 8 4.1-1.2 7-4.5 7-8V5.8L11 2z" stroke="#39d353" stroke-width="1.4" stroke-linejoin="round" fill="none"/>
+      <path d="M8 11l2 2 4-4" stroke="#39d353" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    VULNSCAN Cracked By S0cial-Lain
+    <span class="sub">// pwn</span>
+  </div>
+  <div class="api-row">
+    <select id="providerSel" class="provider-sel" title="Select AI provider"></select>
+    <select id="modelSel" class="model-sel" title="Select model"></select>
+    <span class="api-label">KEY:</span>
+    <button class="btn-info" id="apiInfoBtn" title="What is an API key?">?</button>
+    <input type="password" id="apiKey" class="api-input" placeholder="gsk_..." autocomplete="off" spellcheck="false"/>
+    <input type="file" id="keyFileInput" style="display:none" accept=".txt,.env">
+    <button class="btn-keyfile" id="keyFileBtn" title="Load key from file">📂</button>
+  </div>
+</header>
+
+<main class="main">
+  <div class="drop-zone" id="dropZone">
+    <input type="file" id="fileInput" multiple accept=".html,.htm,.css,.js,.ts,.jsx,.tsx,.php,.json,.env,.xml,.yml,.yaml,.config,.ini,.txt,.py,.rb,.go,.java,.cs,.cpp,.c,.sh,.bash,.sql,.htaccess,.gitignore,.lock">
+    <div class="drop-icon">⬡</div>
+    <div class="drop-main">Drop files <em>or folders</em> here</div>
+    <div class="drop-sub">
+      <span id="pickFilesBtn" class="pick-link">Pick files</span>
+      &nbsp;or&nbsp;
+      <span id="pickFolderBtn" class="pick-link">Pick folder</span>
+      <input type="file" id="folderInput" webkitdirectory style="display:none">
+    </div>
+    <div class="drop-types">Skips node_modules, .git, vendor, dist automatically</div>
+  </div>
+
+  <div class="url-section">
+    <div class="url-label">⬡ &nbsp;Or scan a live website URL</div>
+    <div class="url-row">
+      <input type="url" id="urlInput" class="url-input" placeholder="https://example.com" spellcheck="false" autocomplete="off"/>
+      <button class="btn-fetch" id="fetchBtn">↓ Fetch</button>
+    </div>
+    <div class="url-status inf" id="urlStatus"></div>
+  </div>
+
+  <div class="file-list-wrap" id="fileListWrap">
+    <div class="list-header">
+      <span class="list-title">Queued Files</span>
+      <button class="btn-txt" id="clearAllBtn">Clear all</button>
+    </div>
+    <div class="file-list" id="fileList"></div>
+  </div>
+
+  <div class="warning size" id="sizeWarn">
+    ⚠&nbsp; Total size exceeds 200 KB — large payloads may hit token limits.
+  </div>
+
+  <div class="controls">
+    <button class="btn-scan" id="scanBtn" disabled>▶&nbsp; Scan All Files</button>
+    <button class="btn-reset" id="resetBtn">Reset</button>
+  </div>
+
+  <div class="loading" id="loading">
+    <div class="loading-title">ANALYZING FILES...</div>
+    <div class="scan-track"><div class="scan-bar"></div></div>
+    <div class="loading-sub" id="loadingSub">AI is auditing your codebase for security vulnerabilities</div>
+    <div class="loading-files" id="loadingFiles"></div>
+  </div>
+
+  <div class="error-box" id="errorBox">
+    <div class="error-hd">⚠ SCAN FAILED</div>
+    <div class="error-body" id="errorBody"></div>
+  </div>
+
+  <div class="results" id="results">
+    <div class="summary" id="summary"></div>
+    <div class="filter-row">
+      <span class="filter-lbl">FILE:</span>
+      <select class="filter-sel" id="fileFilter">
+        <option value="all">All files</option>
+      </select>
+      <span class="result-count" id="resultCount"></span>
+      <button class="btn-export" id="exportBtn">↓ Export JSON</button>
+    </div>
+    <div class="chat-section scan-chat-section" id="scanChatSection">
+      <button class="chat-toggle" id="scanChatToggle">
+        <span class="ct-dot"></span>
+        Ask AI about the entire scan
+        <span class="ct-chevron">▼</span>
+      </button>
+      <div class="chat-body">
+        <div class="chat-quick-btns" id="scanQuickBtns"></div>
+        <div class="chat-msgs" id="scanChatMsgs"></div>
+        <div class="chat-input-row">
+          <textarea class="chat-input" id="scanChatInput" placeholder="Ask about overall security posture…" rows="1"></textarea>
+          <button class="btn-chat-send" id="scanChatSendBtn">Send</button>
+        </div>
+      </div>
+    </div>
+    <div class="findings" id="findings"></div>
+    <div class="empty" id="empty">
+      <div class="empty-icon">✓</div>
+      <div class="empty-title">No vulnerabilities found</div>
+      <div class="empty-sub" id="emptySub">The scan completed cleanly — no security issues detected.</div>
+    </div>
+  </div>
+</main>
+
+<div class="api-info-popup" id="apiInfoPopup">
+  <div class="aip-header">
+    <span class="aip-title">API Key — What &amp; How</span>
+    <button class="aip-close" id="aipClose">✕</button>
+  </div>
+  <div class="aip-body">
+    <div class="aip-what">
+      An <strong>API key</strong> is a private password that lets VulnScan connect to an AI service to analyze your files.
+      Your key is used <strong>only in your browser</strong> — it is never sent to any VulnScan server.
+    </div>
+    <div>
+      <div class="aip-section-title">Choose your AI provider</div>
+      <div class="aip-providers">
+        <div class="aip-provider free-pick">
+          <div style="flex:1;min-width:0">
+            <div style="display:flex;align-items:center;gap:7px;margin-bottom:3px">
+              <span class="aip-provider-name">Groq</span>
+              <span class="aip-badge-free">FREE ★ RECOMMENDED</span>
+            </div>
+            <div class="aip-provider-desc">No credit card. Instant sign-up. Fast inference.</div>
+          </div>
+          <a class="aip-provider-link" href="https://console.groq.com" target="_blank" rel="noopener">Get key →</a>
+        </div>
+        <div class="aip-provider">
+          <div style="flex:1;min-width:0">
+            <div style="display:flex;align-items:center;gap:7px;margin-bottom:3px">
+              <span class="aip-provider-name">OpenRouter</span>
+              <span class="aip-badge-free">FREE MODELS</span>
+            </div>
+            <div class="aip-provider-desc">Access to many free AI models.</div>
+          </div>
+          <a class="aip-provider-link" href="https://openrouter.ai/keys" target="_blank" rel="noopener">Get key →</a>
+        </div>
+        <div class="aip-provider">
+          <div style="flex:1;min-width:0">
+            <div style="display:flex;align-items:center;gap:7px;margin-bottom:3px">
+              <span class="aip-provider-name">Google Gemini</span>
+              <span class="aip-badge-free">FREE TIER</span>
+            </div>
+            <div class="aip-provider-desc">Free tier via Google AI Studio. No card needed.</div>
+          </div>
+          <a class="aip-provider-link" href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">Get key →</a>
+        </div>
+        <div class="aip-provider">
+          <div style="flex:1;min-width:0">
+            <div style="display:flex;align-items:center;gap:7px;margin-bottom:3px">
+              <span class="aip-provider-name">OpenAI</span>
+              <span class="aip-badge-paid">PAID</span>
+            </div>
+            <div class="aip-provider-desc">GPT-4o and GPT-4o Mini.</div>
+          </div>
+          <a class="aip-provider-link" href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">Get key →</a>
+        </div>
+        <div class="aip-provider">
+          <div style="flex:1;min-width:0">
+            <div style="display:flex;align-items:center;gap:7px;margin-bottom:3px">
+              <span class="aip-provider-name">Anthropic</span>
+              <span class="aip-badge-paid">PAID</span>
+            </div>
+            <div class="aip-provider-desc">Claude models. High quality.</div>
+          </div>
+          <a class="aip-provider-link" href="https://console.anthropic.com" target="_blank" rel="noopener">Get key →</a>
+        </div>
+      </div>
+    </div>
+    <div class="aip-groq-steps">
+      <strong>How to get your free Groq key (2 min)</strong>
+      <ol>
+        <li>Go to <a href="https://console.groq.com" target="_blank" rel="noopener">console.groq.com</a></li>
+        <li>Click <strong>Sign Up</strong> — no credit card needed</li>
+        <li>In the left sidebar click <strong>API Keys</strong></li>
+        <li>Click <strong>Create API Key</strong>, name it anything</li>
+        <li>Copy the key (starts with <code>gsk_</code>)</li>
+        <li>Select <strong>Groq</strong> in the provider dropdown and paste your key</li>
+      </ol>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+/* ── PROVIDERS ─────────────────────────── */
+const PROVIDERS = {
+  groq: {
+    name:'Groq', keyPlaceholder:'gsk_...', freeTPM:12000, minDelaySec:5,
+    models:[
+      {id:'llama-3.3-70b-versatile',label:'Llama 3.3 70B'},
+      {id:'llama-3.1-8b-instant',label:'Llama 3.1 8B Instant'},
+      {id:'mixtral-8x7b-32768',label:'Mixtral 8x7B'},
+      {id:'gemma2-9b-it',label:'Gemma 2 9B'},
+    ]
+  },
+  openai: {
+    name:'OpenAI', keyPlaceholder:'sk-...', freeTPM:null, minDelaySec:0,
+    models:[
+      {id:'gpt-4o',label:'GPT-4o'},
+      {id:'gpt-4o-mini',label:'GPT-4o Mini'},
+      {id:'gpt-4-turbo',label:'GPT-4 Turbo'},
+      {id:'gpt-3.5-turbo',label:'GPT-3.5 Turbo'},
+    ]
+  },
+  anthropic: {
+    name:'Anthropic', keyPlaceholder:'sk-ant-...', freeTPM:null, minDelaySec:0,
+    models:[
+      {id:'claude-opus-4-6',label:'Claude Opus 4.6'},
+      {id:'claude-sonnet-4-6',label:'Claude Sonnet 4.6'},
+      {id:'claude-haiku-4-5-20251001',label:'Claude Haiku 4.5'},
+    ]
+  },
+  gemini: {
+    name:'Google Gemini', keyPlaceholder:'AIza...', freeTPM:null, minDelaySec:6,
+    models:[
+      {id:'gemini-2.0-flash',label:'Gemini 2.0 Flash'},
+      {id:'gemini-1.5-pro',label:'Gemini 1.5 Pro'},
+      {id:'gemini-1.5-flash',label:'Gemini 1.5 Flash'},
+    ]
+  },
+  openrouter: {
+    name:'OpenRouter (Free)', keyPlaceholder:'sk-or-...', freeTPM:null, minDelaySec:3, rotate:true,
+    models:[
+      {id:'qwen/qwen3-coder:free',label:'Qwen3 Coder 480B ★ (free)'},
+      {id:'nvidia/nemotron-3-super-120b-a12b:free',label:'Nemotron 3 Super 120B (free)'},
+      {id:'openai/gpt-oss-120b:free',label:'GPT OSS 120B (free)'},
+      {id:'deepseek/deepseek-r1:free',label:'DeepSeek R1 (free)'},
+      {id:'meta-llama/llama-3.3-70b-instruct:free',label:'Llama 3.3 70B (free)'},
+      {id:'google/gemma-3-12b-it:free',label:'Gemma 3 12B (free)'},
+    ]
+  }
+};
+
+const MAX_TOKENS=4000, SIZE_WARN=200*1024, MAX_FILE_CHARS=5000;
+const SEV_ORDER=['critical','high','medium','low','info'];
+const SEV_CLASS={critical:'crit',high:'high',medium:'med',low:'low',info:'info'};
+const SEV_LABEL={critical:'CRITICAL',high:'HIGH',medium:'MEDIUM',low:'LOW',info:'INFO'};
+
+const SKIP_DIRS=new Set(['node_modules','.git','vendor','dist','build','.next','.nuxt','out','__pycache__','.venv','venv','env','.cache','.parcel-cache','coverage','.svn','.hg','bower_components','jspm_packages','.yarn']);
+const ACCEPT_EXTS=new Set(['html','htm','css','js','ts','jsx','tsx','php','json','env','xml','yml','yaml','config','ini','txt','py','rb','go','java','cs','cpp','c','sh','bash','sql','htaccess','gitignore','lock','vue','svelte','rs','kt','swift','tf','toml','dockerfile','conf','properties','md']);
+
+/* ── STATE ─────────────────────────────── */
+let files=[], allFindings=[], activeSev='all', chatStates={}, scanChatState={history:[]};
+
+/* ── SYSTEM PROMPT ─────────────────────── */
+const SYSTEM_PROMPT = `You are a professional web security auditor with deep expertise in OWASP Top 10, web application security, and source code analysis. The user will provide the contents of their website's source files. Your job is to scan every single file thoroughly and identify ALL security vulnerabilities.
+
+Scan for: XSS, SQL Injection, Hardcoded secrets, CSRF, Insecure HTTP, Open redirects, Path traversal, Command injection, Insecure CORS, Exposed debug info, Outdated libraries, Prototype pollution, Clickjacking, Missing security headers, Insecure cookies, Information disclosure, Insecure file uploads, Broken access control, Insecure deserialization, ReDoS, Sensitive data in URLs, localStorage misuse, Template injection, XXE, Race conditions.
+
+For each vulnerability found, return a JSON array where each item has EXACTLY these fields:
+{"file":"filename","line":"vulnerable code snippet","title":"short name","severity":"critical|high|medium|low|info","description":"explanation","exploit":"step-by-step exploit","impact":"damage description","fix":"how to fix with example code"}
+
+CRITICAL OUTPUT RULES:
+1. Your ENTIRE response must be a valid JSON array.
+2. Start with [ and end with ]
+3. No text before [ or after ]
+4. No markdown code fences
+5. No introduction text
+6. If zero vulnerabilities: respond with exactly []
+7. Escape all quotes inside JSON strings`;
+
+/* ── INIT ──────────────────────────────── */
+(function init() {
+  // Provider select
+  const ps = document.getElementById('providerSel');
+  ps.innerHTML = Object.entries(PROVIDERS).map(([k,v])=>`<option value="${k}">${v.name}</option>`).join('');
+  populateModels('groq');
+  ps.addEventListener('change', () => {
+    const pid = ps.value;
+    populateModels(pid);
+    document.getElementById('apiKey').placeholder = PROVIDERS[pid].keyPlaceholder;
+  });
+
+  // Drop zone
+  const dz = document.getElementById('dropZone');
+  dz.addEventListener('dragover', e=>{ e.preventDefault(); dz.classList.add('over'); });
+  dz.addEventListener('dragleave', e=>{ if(!dz.contains(e.relatedTarget)) dz.classList.remove('over'); });
+  dz.addEventListener('drop', e=>{ e.preventDefault(); dz.classList.remove('over'); handleDrop(e.dataTransfer); });
+  dz.addEventListener('click', e=>{
+    if([dz, dz.querySelector('.drop-icon'), dz.querySelector('.drop-main'), dz.querySelector('.drop-types')].includes(e.target))
+      document.getElementById('fileInput').click();
+  });
+
+  // File inputs
+  document.getElementById('fileInput').addEventListener('change', function(){ addRawFiles(this.files); this.value=''; });
+  document.getElementById('folderInput').addEventListener('change', function(){ addRawFiles(this.files); this.value=''; });
+  document.getElementById('pickFilesBtn').addEventListener('click', e=>{ e.stopPropagation(); document.getElementById('fileInput').click(); });
+  document.getElementById('pickFolderBtn').addEventListener('click', e=>{ e.stopPropagation(); document.getElementById('folderInput').click(); });
+
+  // Key file
+  document.getElementById('keyFileBtn').addEventListener('click', ()=>document.getElementById('keyFileInput').click());
+  document.getElementById('keyFileInput').addEventListener('change', function(){
+    const f=this.files[0]; if(!f) return;
+    const r=new FileReader();
+    r.onload=e=>{
+      let key=e.target.result.trim();
+      const m=key.match(/(?:API_KEY|GROQ_API_KEY|ANTHROPIC_API_KEY)\s*=\s*["']?([^\s"']+)["']?/i);
+      if(m) key=m[1];
+      document.getElementById('apiKey').value=key;
+    };
+    r.readAsText(f); this.value='';
+  });
+
+  // Buttons — FIX: use addEventListener instead of inline onclick to avoid issues with CSP/scoping
+  document.getElementById('scanBtn').addEventListener('click', startScan);
+  document.getElementById('resetBtn').addEventListener('click', resetAll);
+  document.getElementById('clearAllBtn').addEventListener('click', clearAllFiles);
+  document.getElementById('fetchBtn').addEventListener('click', fetchURL);
+  document.getElementById('urlInput').addEventListener('keydown', e=>{ if(e.key==='Enter') fetchURL(); });
+  document.getElementById('exportBtn').addEventListener('click', exportJSON);
+  document.getElementById('fileFilter').addEventListener('change', applyFilters);
+  document.getElementById('apiInfoBtn').addEventListener('click', e=>{ e.stopPropagation(); toggleApiInfo(); });
+  document.getElementById('aipClose').addEventListener('click', toggleApiInfo);
+  document.getElementById('scanChatToggle').addEventListener('click', toggleScanChat);
+  document.getElementById('scanChatSendBtn').addEventListener('click', sendScanChat);
+  document.getElementById('scanChatInput').addEventListener('keydown', e=>{ if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendScanChat();} });
+
+  // Scan quick buttons
+  const scanQuickBtns = document.getElementById('scanQuickBtns');
+  [
+    ['Executive summary','Give me an executive summary of the overall security posture of this codebase.'],
+    ['Prioritize fixes','Prioritize all findings by risk and give me a step-by-step remediation order.'],
+    ['Attack surface','What is the overall attack surface and most likely real-world attack vectors?'],
+    ['Attack chains','Which vulnerabilities could be chained together by an attacker?'],
+    ['Remediation plan','Create a complete remediation plan with code examples for all critical and high findings.'],
+  ].forEach(([label,q])=>{
+    const btn=document.createElement('button');
+    btn.className='btn-quick';
+    btn.textContent=label;
+    btn.addEventListener('click',()=>quickScanAsk(q));
+    scanQuickBtns.appendChild(btn);
+  });
+
+  // Close popup on outside click
+  document.addEventListener('click', e=>{
+    const popup=document.getElementById('apiInfoPopup');
+    const btn=document.getElementById('apiInfoBtn');
+    if(popup.classList.contains('show')&&!popup.contains(e.target)&&e.target!==btn)
+      popup.classList.remove('show');
+  });
+
+  // Ctrl+Enter to scan
+  document.addEventListener('keydown', e=>{
+    if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){
+      const btn=document.getElementById('scanBtn');
+      if(!btn.disabled) startScan();
+    }
+  });
+})();
+
+function populateModels(pid) {
+  const ms=document.getElementById('modelSel');
+  ms.innerHTML=PROVIDERS[pid].models.map(m=>`<option value="${m.id}">${m.label}</option>`).join('');
+}
+function getProvider(){ return document.getElementById('providerSel').value; }
+function getModel(){ return document.getElementById('modelSel').value; }
+
+/* ── FILE HANDLING ─────────────────────── */
+async function handleDrop(dt) {
+  let raw=[];
+  if(dt.items&&dt.items.length>0){
+    const entries=[];
+    for(const item of dt.items){
+      const entry=item.webkitGetAsEntry?.()??item.getAsEntry?.();
+      if(entry) entries.push(entry);
+    }
+    if(entries.length>0){
+      try{ raw=await resolveEntries(entries); }
+      catch(err){ showError('Error reading dropped items: '+err.message); return; }
+    } else {
+      raw=[...dt.files];
+    }
+  } else {
+    raw=[...dt.files];
+  }
+  addRawFiles(raw);
+}
+
+async function resolveEntries(entries) {
+  const out=[];
+  for(const entry of entries){
+    if(entry.isFile){
+      const f=await entryToFile(entry);
+      if(f&&acceptedExt(f.name)) out.push(f);
+    } else if(entry.isDirectory){
+      if(SKIP_DIRS.has(entry.name)) continue;
+      const children=await readDir(entry);
+      out.push(...await resolveEntries(children));
+    }
+  }
+  return out;
+}
+
+function entryToFile(entry){ return new Promise((res,rej)=>entry.file(res,rej)); }
+function readDir(dirEntry){
+  return new Promise((res,rej)=>{
+    const reader=dirEntry.createReader(), all=[];
+    function read(){ reader.readEntries(batch=>{ if(!batch.length){res(all);return;} all.push(...batch); read(); },rej); }
+    read();
+  });
+}
+function acceptedExt(name){
+  const p=name.split('.'); if(p.length<2) return false;
+  return ACCEPT_EXTS.has(p[p.length-1].toLowerCase());
+}
+
+function addRawFiles(list){
+  const tasks=[];
+  for(const f of list){
+    if(!acceptedExt(f.name)) continue;
+    if(files.some(x=>x.name===f.name&&x.size===f.size)) continue;
+    tasks.push(readFileAsText(f));
+  }
+  if(!tasks.length) return;
+  Promise.all(tasks).then(results=>{ files.push(...results); refresh(); }).catch(err=>showError(err.message));
+}
+
+function readFileAsText(f){
+  return new Promise((res,rej)=>{
+    const r=new FileReader();
+    r.onload=e=>res({name:f.name,size:f.size,content:e.target.result});
+    r.onerror=()=>rej(new Error('Failed to read: '+f.name));
+    r.readAsText(f);
+  });
+}
+
+function removeFile(i){ files.splice(i,1); refresh(); }
+function clearAllFiles(){ files=[]; refresh(); }
+
+function resetAll(){
+  files=[]; allFindings=[]; activeSev='all'; chatStates={}; scanChatState={history:[]};
+  refresh();
+  ['loading','errorBox','results'].forEach(id=>hide(id));
+}
+
+function refresh(){
+  renderFileList();
+  document.getElementById('scanBtn').disabled=files.length===0;
+  const total=files.reduce((s,f)=>s+f.size,0);
+  toggle('sizeWarn',total>SIZE_WARN);
+}
+
+function renderFileList(){
+  const wrap=document.getElementById('fileListWrap'), list=document.getElementById('fileList');
+  if(!files.length){ wrap.classList.remove('show'); return; }
+  wrap.classList.add('show');
+  list.innerHTML=files.map((f,i)=>{
+    const e=f.name.split('.'); const ext=e.length>1?e[e.length-1].toLowerCase():'file';
+    const size=f.size<1024?f.size+' B':f.size<1048576?(f.size/1024).toFixed(1)+' KB':(f.size/1048576).toFixed(1)+' MB';
+    return `<div class="file-item">
+      <span class="f-ext">.${esc(ext)}</span>
+      <span class="f-name" title="${esc(f.name)}">${esc(f.name)}</span>
+      <span class="f-size">${size}</span>
+      <button class="f-del" data-idx="${i}" title="Remove file">✕</button>
+    </div>`;
+  }).join('');
+  // FIX: use event delegation instead of inline onclick on dynamically created buttons
+  list.querySelectorAll('.f-del').forEach(btn=>btn.addEventListener('click',()=>removeFile(+btn.dataset.idx)));
+}
+
+/* ── URL FETCHER ───────────────────────── */
+const CORS_PROXIES=[
+  {build:u=>`https://corsproxy.io/?url=${encodeURIComponent(u)}`,extract:r=>r.text()},
+  {build:u=>`https://api.allorigins.win/get?url=${encodeURIComponent(u)}`,extract:async r=>{const j=await r.json();return j.contents;}},
+  {build:u=>`https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,extract:r=>r.text()},
+  {build:u=>`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}`,extract:r=>r.text()},
+];
+
+function setUrlStatus(msg,cls){
+  const el=document.getElementById('urlStatus');
+  el.textContent=msg; el.className='url-status '+(cls||'inf');
+}
+
+async function proxyFetch(url){
+  const errors=[];
+  for(const proxy of CORS_PROXIES){
+    try{
+      const res=await fetch(proxy.build(url),{signal:AbortSignal.timeout(8000)});
+      if(!res.ok){errors.push(proxy.build(url).split('?')[0]+' → HTTP '+res.status);continue;}
+      const text=await proxy.extract(res);
+      if(text&&text.length>0) return text;
+    }catch(e){errors.push(e.message);}
+  }
+  throw new Error('All proxies failed.\n\nTry downloading the page manually (Ctrl+S) and uploading the files instead.\n\nErrors:\n'+errors.join('\n'));
+}
+
+async function fetchURL(){
+  const rawUrl=document.getElementById('urlInput').value.trim();
+  if(!rawUrl){setUrlStatus('Enter a URL first.','err');return;}
+  let base;
+  try{ base=new URL(rawUrl.startsWith('http')?rawUrl:'https://'+rawUrl); document.getElementById('urlInput').value=base.href; }
+  catch{setUrlStatus('Invalid URL.','err');return;}
+
+  const btn=document.getElementById('fetchBtn');
+  btn.disabled=true; setUrlStatus('Fetching page…','inf');
+  try{
+    const html=await proxyFetch(base.href);
+    const doc=new DOMParser().parseFromString(html,'text/html');
+    const assetURLs=new Set();
+    const resolve=href=>{ if(!href||href.startsWith('data:')||href.startsWith('#')) return null; try{return new URL(href,base.href).href;}catch{return null;} };
+    doc.querySelectorAll('script[src]').forEach(el=>{const u=resolve(el.getAttribute('src'));if(u)assetURLs.add(u);});
+    doc.querySelectorAll('link[rel="stylesheet"][href]').forEach(el=>{const u=resolve(el.getAttribute('href'));if(u)assetURLs.add(u);});
+    const fetched=[];
+    const pageName=(base.pathname==='/'||base.pathname==='')?base.hostname+'_index.html':base.hostname+'_'+base.pathname.replace(/^\//,'').replace(/\//g,'_');
+    fetched.push({name:pageName,size:html.length,content:html});
+    const assetList=[...assetURLs].slice(0,12);
+    let done=0;
+    for(const assetUrl of assetList){
+      setUrlStatus(`Fetching assets… (${++done}/${assetList.length})`,'inf');
+      try{
+        const content=await proxyFetch(assetUrl);
+        const assetPath=new URL(assetUrl).pathname;
+        const name=base.hostname+'_'+assetPath.replace(/^\//,'').replace(/\//g,'_')||'asset.js';
+        fetched.push({name,size:content.length,content});
+      }catch{}
+    }
+    let added=0;
+    for(const f of fetched){
+      if(!acceptedExt(f.name)) continue;
+      if(files.some(x=>x.name===f.name)) continue;
+      files.push(f); added++;
+    }
+    refresh();
+    setUrlStatus(`Done — added ${added} file${added!==1?'s':''} from ${base.hostname}`,'ok');
+  }catch(err){setUrlStatus(err.message,'err');}
+  finally{btn.disabled=false;}
+}
+
+/* ── SCANNING ──────────────────────────── */
+async function startScan(){
+  const apiKey=document.getElementById('apiKey').value.trim();
+  if(!apiKey){alert('Please enter your API key first.');document.getElementById('apiKey').focus();return;}
+  if(!files.length){alert('Please add at least one file to scan.');return;}
+
+  const provider=getProvider(), model=getModel();
+  allFindings=[]; chatStates={}; scanChatState={history:[]};
+  activeSev='all';
+  hide('errorBox'); hide('results'); show('loading');
+  document.getElementById('scanBtn').disabled=true;
+  document.getElementById('loadingFiles').textContent=`${files.length} file${files.length>1?'s':''}: ${files.map(f=>f.name).join(', ')}`;
+
+  try{
+    document.getElementById('loadingSub').textContent=`Connecting to ${PROVIDERS[provider].name}…`;
+    const findings=await scanInBatches(apiKey,provider,model);
+    allFindings=normAndSort(findings);
+    renderResults(allFindings);
+  }catch(err){showError(err.message||String(err));}
+  finally{hide('loading');document.getElementById('scanBtn').disabled=files.length===0;}
+}
+
+async function scanInBatches(apiKey,provider,model){
+  const BATCH_LIMIT=12*1024;
+  const batches=[];
+  let batch=[],batchSize=0;
+  for(const f of files){
+    if(batchSize+f.size>BATCH_LIMIT&&batch.length>0){batches.push(batch);batch=[f];batchSize=f.size;}
+    else{batch.push(f);batchSize+=f.size;}
+  }
+  if(batch.length>0) batches.push(batch);
+
+  const allFound=[];
+  for(let i=0;i<batches.length;i++){
+    const sub=document.getElementById('loadingSub'), lf=document.getElementById('loadingFiles');
+    sub.textContent=batches.length===1?`Scanning with ${PROVIDERS[provider].name} / ${model}…`:`Scanning batch ${i+1} of ${batches.length}…`;
+    lf.textContent=batches[i].map(f=>f.name).join(', ');
+    const {text,tokensUsed}=await callAI(apiKey,provider,model,SYSTEM_PROMPT,buildPrompt(batches[i]));
+    allFound.push(...parseFindings(text));
+    if(i<batches.length-1){
+      const freeTPM=PROVIDERS[provider].freeTPM;
+      const waitSecs=freeTPM?Math.max(10,Math.ceil((tokensUsed/freeTPM)*60)+5):3;
+      await countdown(waitSecs,0,0,`Batch ${i+1} done — pausing ${waitSecs}s`);
+    }
+  }
+  return allFound;
+}
+
+function buildPrompt(batch){
+  const parts=batch.map(f=>{
+    const content=f.content.length>MAX_FILE_CHARS?f.content.slice(0,MAX_FILE_CHARS)+`\n\n[...truncated at ${MAX_FILE_CHARS} chars...]`:f.content;
+    return `=== FILE: ${f.name} ===\n${content}\n=== END: ${f.name} ===`;
+  });
+  return `Please scan the following ${batch.length} file${batch.length>1?'s':''} for ALL security vulnerabilities:\n\n${parts.join('\n\n')}`;
+}
+
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const providerQueues={};
+function throttle(provider){
+  const minMs=(PROVIDERS[provider]?.minDelaySec||0)*1000;
+  if(!minMs) return Promise.resolve();
+  const prev=providerQueues[provider]||Promise.resolve();
+  const next=prev.then(()=>sleep(minMs));
+  providerQueues[provider]=next.catch(()=>{});
+  return prev;
+}
+
+async function callAI(apiKey,provider,model,systemPrompt,userMsg,attempt=1,onWait=null,triedModels=new Set()){
+  const MAX_ATTEMPTS=3;
+  await throttle(provider);
+
+  let res;
+  try{
+    const headers={'Content-Type':'application/json'};
+    let url, body;
+    if(provider==='groq'){
+      url='https://api.groq.com/openai/v1/chat/completions';
+      headers['Authorization']=`Bearer ${apiKey}`;
+      body={model,messages:[{role:'system',content:systemPrompt},{role:'user',content:userMsg}],max_tokens:MAX_TOKENS,temperature:0.1};
+    } else if(provider==='openai'){
+      url='https://api.openai.com/v1/chat/completions';
+      headers['Authorization']=`Bearer ${apiKey}`;
+      body={model,messages:[{role:'system',content:systemPrompt},{role:'user',content:userMsg}],max_tokens:MAX_TOKENS,temperature:0.1};
+    } else if(provider==='anthropic'){
+      url='https://api.anthropic.com/v1/messages';
+      headers['x-api-key']=apiKey;
+      headers['anthropic-version']='2023-06-01';
+      headers['anthropic-dangerous-direct-browser-access']='true';
+      body={model,system:systemPrompt,messages:[{role:'user',content:userMsg}],max_tokens:MAX_TOKENS};
+    } else if(provider==='openrouter'){
+      url='https://openrouter.ai/api/v1/chat/completions';
+      headers['Authorization']=`Bearer ${apiKey}`;
+      headers['X-Title']='VulnScan';
+      body={model,messages:[{role:'system',content:systemPrompt},{role:'user',content:userMsg}],max_tokens:MAX_TOKENS,temperature:0.1};
+    } else if(provider==='gemini'){
+      url=`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+      body={systemInstruction:{parts:[{text:systemPrompt}]},contents:[{role:'user',parts:[{text:userMsg}]}],generationConfig:{maxOutputTokens:MAX_TOKENS,temperature:0.1}};
+    } else {
+      throw new Error('Unknown provider: '+provider);
+    }
+    res=await fetch(url,{method:'POST',headers,body:JSON.stringify(body)});
+  }catch(netErr){
+    if(netErr.message&&netErr.message.includes('Failed to fetch'))
+      throw new Error(`Network error — could not reach ${PROVIDERS[provider].name}.\n\n${netErr.message}`);
+    throw netErr;
+  }
+
+  const bodyText=res.status!==200?await res.clone().text().catch(()=>''):'';
+  const shouldRotate=PROVIDERS[provider]?.rotate&&(res.status===429||res.status===404||(res.status===400&&(bodyText.includes('No endpoints')||bodyText.includes('not a valid model')||bodyText.includes('model not found')||bodyText.includes('does not exist'))));
+  if(shouldRotate){
+    const models=PROVIDERS[provider].models;
+    triedModels.add(model);
+    const nextEntry=models.find(m=>!triedModels.has(m.id));
+    if(!nextEntry) throw new Error(`All free OpenRouter models failed or are unavailable.`);
+    const reason=bodyText.includes('not a valid model')||bodyText.includes('No endpoints')?'unavailable':'rate limited';
+    const msg=`${model.split('/').pop()} ${reason} — trying ${nextEntry.label}…`;
+    if(onWait) onWait(msg);
+    else{ const sub=document.getElementById('loadingSub'); if(sub) sub.textContent=msg; }
+    await sleep(2000);
+    const ms=document.getElementById('modelSel'); if(ms) ms.value=nextEntry.id;
+    return callAI(apiKey,provider,nextEntry.id,systemPrompt,userMsg,1,onWait,triedModels);
+  }
+
+  if(res.status===429&&attempt<MAX_ATTEMPTS){
+    let waitSecs=62;
+    try{
+      const j=await res.json();
+      const after=res.headers.get('retry-after');
+      if(after) waitSecs=parseInt(after)+5;
+      else if(j?.error?.message?.match(/\d+/)) waitSecs=parseInt(j.error.message.match(/\d+/)[0])+5;
+    }catch{}
+    if(onWait){
+      for(let i=waitSecs;i>0;i--){onWait(`Rate limited — retrying in ${i}s… (attempt ${attempt}/${MAX_ATTEMPTS})`);await sleep(1000);}
+      onWait('Retrying…');
+    } else {
+      await countdown(waitSecs,attempt,MAX_ATTEMPTS);
+    }
+    return callAI(apiKey,provider,model,systemPrompt,userMsg,attempt+1,onWait);
+  }
+
+  if(!res.ok){
+    let msg=`HTTP ${res.status}`;
+    try{
+      const j=await res.json();
+      const raw=JSON.stringify(j,null,2);
+      msg=j.error?.message||j.message||raw;
+      if(res.status===401||res.status===403) msg=`[${res.status}] Invalid or unauthorized API key for ${PROVIDERS[provider].name}.\n\n${raw}`;
+      if(res.status===429) msg=`[429] Rate limited:\n${raw}`;
+      if(res.status===400) msg=`[400] Bad request:\n${raw}`;
+    }catch{msg=`HTTP ${res.status}`;}
+    throw new Error(msg);
+  }
+
+  const data=await res.json();
+  let text, tokensUsed;
+  if(provider==='anthropic'){
+    text=data?.content?.[0]?.text;
+    tokensUsed=(data?.usage?.input_tokens||0)+(data?.usage?.output_tokens||0);
+  } else if(provider==='gemini'){
+    text=data?.candidates?.[0]?.content?.parts?.[0]?.text;
+    tokensUsed=data?.usageMetadata?.totalTokenCount||MAX_TOKENS;
+  } else {
+    text=data?.choices?.[0]?.message?.content;
+    tokensUsed=data?.usage?.total_tokens||MAX_TOKENS;
+  }
+
+  if(!text) throw new Error(`Empty response from ${PROVIDERS[provider].name}. `+JSON.stringify(data).slice(0,300));
+  return {text,tokensUsed,model};
+}
+
+function countdown(seconds,attempt,maxAttempts,label){
+  return new Promise(resolve=>{
+    let remaining=Math.ceil(seconds);
+    const sub=document.getElementById('loadingSub');
+    const title=document.getElementById('loadingFiles');
+    const isRL=attempt>0;
+    function tick(){
+      if(isRL){ sub.textContent=`Rate limited — retrying in ${remaining}s… (attempt ${attempt}/${maxAttempts})`; title.textContent='Waiting for rate limit window to reset.'; }
+      else { sub.textContent=`${label||'Pausing between batches…'} (${remaining}s)`; }
+      if(remaining<=0){ sub.textContent=isRL?'Retrying…':'Resuming scan…'; title.textContent=''; resolve(); return; }
+      remaining--; setTimeout(tick,1000);
+    }
+    tick();
+  });
+}
+
+/* ── PARSING ───────────────────────────── */
+function parseFindings(raw){
+  let text=raw.trim();
+  // Strip <think> blocks (reasoning models)
+  text=text.replace(/<think>[\s\S]*?<\/think>/gi,'').trim();
+  // Strip markdown fences
+  text=text.replace(/^```(?:json)?\s*/i,'').replace(/\s*```\s*$/,'').trim();
+  const start=text.indexOf('['), end=text.lastIndexOf(']');
+  if(start===-1||end===-1||start>end){
+    try{ const obj=JSON.parse(text); return Array.isArray(obj)?obj:[obj]; }catch{}
+    throw new Error(`Could not locate JSON array in response.\n\nFirst 600 chars:\n${text.slice(0,600)}`);
+  }
+  try{
+    const arr=JSON.parse(text.slice(start,end+1));
+    if(!Array.isArray(arr)) throw new Error('Parsed value is not an array.');
+    return arr;
+  }catch(e){
+    throw new Error(`JSON parse error: ${e.message}\n\nFirst 600 chars:\n${text.slice(0,600)}`);
+  }
+}
+
+function normSev(s){ const l=(s||'').toLowerCase().trim(); return SEV_ORDER.includes(l)?l:'info'; }
+function normAndSort(arr){ return arr.map(f=>({...f,severity:normSev(f.severity)})).sort((a,b)=>SEV_ORDER.indexOf(a.severity)-SEV_ORDER.indexOf(b.severity)); }
+
+/* ── RESULTS ───────────────────────────── */
+function renderResults(findings){
+  renderSummary(findings);
+  populateFileFilter(findings);
+  activeSev='all';
+  applyFilters();
+  show('results');
+}
+
+function renderSummary(findings){
+  const counts={critical:0,high:0,medium:0,low:0,info:0};
+  findings.forEach(f=>counts[f.severity]++);
+  const total=findings.length;
+  const mk=(key,cls,label,n)=>`<div class="sbadge ${cls}${key==='all'?' active':''}" data-sev="${key}" style="cursor:pointer">${label} <span class="sbadge-n">${n}</span></div>`;
+  document.getElementById('summary').innerHTML=
+    `<span class="sum-label">SCAN RESULTS:</span>`+
+    mk('all','all','ALL',total)+
+    mk('critical','crit','CRITICAL',counts.critical)+
+    mk('high','high','HIGH',counts.high)+
+    mk('medium','med','MEDIUM',counts.medium)+
+    mk('low','low','LOW',counts.low)+
+    mk('info','info','INFO',counts.info);
+  // FIX: event delegation on summary
+  document.getElementById('summary').querySelectorAll('.sbadge').forEach(el=>{
+    el.addEventListener('click',()=>setSevFilter(el.dataset.sev,el));
+  });
+}
+
+function populateFileFilter(findings){
+  const names=[...new Set(findings.map(f=>f.file).filter(Boolean))].sort();
+  const sel=document.getElementById('fileFilter');
+  sel.innerHTML='<option value="all">All files</option>'+names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');
+}
+
+function setSevFilter(sev,el){
+  activeSev=sev;
+  document.querySelectorAll('.sbadge').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  applyFilters();
+}
+
+function applyFilters(){
+  const fileSel=document.getElementById('fileFilter').value;
+  let filtered=allFindings;
+  if(activeSev!=='all') filtered=filtered.filter(f=>f.severity===activeSev);
+  if(fileSel!=='all') filtered=filtered.filter(f=>f.file===fileSel);
+  renderFindings(filtered);
+}
+
+function renderFindings(list){
+  const box=document.getElementById('findings'), empty=document.getElementById('empty');
+  document.getElementById('resultCount').textContent=`${list.length} finding${list.length!==1?'s':''}`;
+  if(!list.length){
+    box.innerHTML=''; empty.classList.add('show');
+    document.getElementById('emptySub').textContent=allFindings.length===0?
+      'The scan completed cleanly — no security issues detected.':
+      'No findings match the current filter.';
+    return;
+  }
+  empty.classList.remove('show');
+  // FIX: render cards into DOM, then attach listeners
+  box.innerHTML=list.map((f,i)=>buildCard(f,i)).join('');
+  box.querySelectorAll('.card-hd').forEach(hd=>hd.addEventListener('click',()=>hd.closest('.card').classList.toggle('open')));
+  box.querySelectorAll('.chat-toggle').forEach(btn=>btn.addEventListener('click',()=>btn.closest('.chat-section').classList.toggle('open')));
+  box.querySelectorAll('.btn-chat-send').forEach(btn=>btn.addEventListener('click',()=>{
+    const idx=+btn.dataset.idx; sendChat(idx);
+  }));
+  box.querySelectorAll('.chat-input').forEach(inp=>inp.addEventListener('keydown',e=>{
+    if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChat(+inp.dataset.idx);}
+  }));
+  box.querySelectorAll('.btn-quick[data-idx]').forEach(btn=>btn.addEventListener('click',()=>{
+    quickAsk(+btn.dataset.idx, btn.dataset.q);
+  }));
+  box.querySelectorAll('.chat-file-btn').forEach(btn=>btn.addEventListener('click',()=>{
+    downloadFile(btn.dataset.filename, btn.dataset.content);
+  }));
+}
+
+function buildCard(f,idx){
+  const sev=normSev(f.severity), cls=SEV_CLASS[sev], label=SEV_LABEL[sev];
+  const line=String(f.line||'').trim();
+  const title=esc(f.title||'Unknown Vulnerability');
+  const file=esc(f.file||'unknown file');
+  const locSnippet=line?' &mdash; '+esc(trunc(line.split('\n')[0],72)):'';
+  const quickBtns=[
+    ['Exploit steps','Give me a detailed step-by-step exploit walkthrough for this vulnerability.'],
+    ['Show fix code','Show me the exact fix for this vulnerability with corrected code.'],
+    ['Create fixed file','Create a fixed version of the vulnerable file with this issue resolved.'],
+    ['CVSS / Impact','What is the real-world impact and CVSS score of this vulnerability?'],
+    ['PoC script','Write a proof-of-concept exploit script for this vulnerability.'],
+  ].map(([lbl,q])=>`<button class="btn-quick" data-idx="${idx}" data-q="${esc(q)}">${lbl}</button>`).join('');
+  return `<div class="card ${cls}" id="card${idx}">
+  <div class="card-hd">
+    <span class="sev-pill ${cls}">${label}</span>
+    <div class="card-meta">
+      <div class="card-title">${title}</div>
+      <div class="card-loc"><span class="filename">${file}</span>${locSnippet}</div>
+    </div>
+    <span class="chevron">▼</span>
+  </div>
+  <div class="card-body">
+    ${line?`<div class="snippet">${esc(line)}</div>`:''}
+    <div class="section"><div class="sec-title">Description</div><div class="sec-body">${fmt(esc(f.description||''))}</div></div>
+    <div class="section"><div class="sec-title exploit">⚡ How It Could Be Exploited</div><div class="sec-body">${fmt(esc(f.exploit||''))}</div></div>
+    <div class="section"><div class="sec-title impact">⚠ Potential Impact</div><div class="sec-body">${fmt(esc(f.impact||''))}</div></div>
+    <div class="section"><div class="sec-title fix">✓ How To Fix</div><div class="sec-body">${fmt(esc(f.fix||''))}</div></div>
+    <div class="chat-section" id="chatSection${idx}">
+      <button class="chat-toggle">
+        <span class="ct-dot"></span>Ask AI about this vulnerability<span class="ct-chevron">▼</span>
+      </button>
+      <div class="chat-body">
+        <div class="chat-quick-btns">${quickBtns}</div>
+        <div class="chat-msgs" id="chatMsgs${idx}"></div>
+        <div class="chat-input-row">
+          <textarea class="chat-input" id="chatInput${idx}" data-idx="${idx}" placeholder="Ask about exploit, fix…" rows="1"></textarea>
+          <button class="btn-chat-send" id="chatSendBtn${idx}" data-idx="${idx}">Send</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>`;
+}
+
+function quickAsk(idx,question){
+  const card=document.getElementById(`card${idx}`);
+  if(!card.classList.contains('open')) card.classList.add('open');
+  const cs=document.getElementById(`chatSection${idx}`);
+  if(!cs.classList.contains('open')) cs.classList.add('open');
+  document.getElementById(`chatInput${idx}`).value=question;
+  sendChat(idx);
+}
+
+/* ── AI CHAT ───────────────────────────── */
+async function sendChat(idx){
+  const apiKey=document.getElementById('apiKey').value.trim();
+  if(!apiKey){alert('Please enter your API key first.');return;}
+  const inputEl=document.getElementById(`chatInput${idx}`);
+  const question=inputEl.value.trim(); if(!question) return;
+  const provider=getProvider(), model=getModel(), finding=allFindings[idx];
+  if(!chatStates[idx]) chatStates[idx]={history:[]};
+  const state=chatStates[idx];
+  state.history.push({role:'user',content:question});
+  inputEl.value='';
+  renderChatHistory(idx,state.history,true);
+  const sendBtn=document.getElementById(`chatSendBtn${idx}`);
+  sendBtn.disabled=true;
+  const sysPrompt=buildChatSystem(finding);
+  const contextMsg=state.history.length>1?
+    state.history.slice(0,-1).map(m=>(m.role==='user'?'User: ':'Assistant: ')+m.content).join('\n\n')+'\n\nUser: '+question:
+    question;
+  const onWait=msg=>{
+    const box=document.getElementById(`chatMsgs${idx}`);
+    const thinking=box&&box.querySelector('.chat-thinking');
+    if(thinking) thinking.innerHTML=`<span style="color:var(--c-high)">${esc(msg)}</span>`;
+  };
+  try{
+    const {text}=await callAI(apiKey,provider,model,sysPrompt,contextMsg,1,onWait);
+    state.history.push({role:'assistant',content:text});
+    renderChatHistory(idx,state.history,false);
+  }catch(err){
+    state.history.push({role:'assistant',content:'Error: '+err.message});
+    renderChatHistory(idx,state.history,false);
+  }finally{sendBtn.disabled=false;}
+}
+
+function buildChatSystem(finding){
+  return `You are a cybersecurity expert assistant. The user is asking about a specific vulnerability found during a security audit.
+
+VULNERABILITY CONTEXT:
+- Title: ${finding.title||'Unknown'}
+- File: ${finding.file||'unknown'}
+- Severity: ${finding.severity||'unknown'}
+- Vulnerable code: ${finding.line||'N/A'}
+- Description: ${finding.description||''}
+- Known exploit: ${finding.exploit||''}
+- Impact: ${finding.impact||''}
+- Known fix: ${finding.fix||''}
+
+Answer thoroughly and technically. When writing code examples wrap them in fenced code blocks with the filename as the info string (e.g. \`\`\`fixed_login.php ... \`\`\`). The UI will offer a download button for these.`;
+}
+
+function renderChatHistory(idx,history,showThinking){
+  const box=document.getElementById(`chatMsgs${idx}`); if(!box) return;
+  let html='';
+  for(const msg of history){
+    if(msg.role==='user'){
+      html+=`<div class="chat-msg user"><span class="chat-msg-label">You</span><div class="chat-bubble">${esc(msg.content)}</div></div>`;
+    } else {
+      const fileBlocks=extractFileBlocks(msg.content);
+      html+=`<div class="chat-msg ai"><span class="chat-msg-label">AI</span><div class="chat-bubble">${renderMarkdown(msg.content)}</div>`;
+      // FIX: embed data in data attributes, handle download via event listener after render
+      fileBlocks.forEach(fb=>{
+        html+=`<button class="chat-file-btn" data-filename="${esc(fb.filename)}" data-content="${esc(fb.content)}">↓ Download ${esc(fb.filename)}</button>`;
+      });
+      html+='</div>';
+    }
+  }
+  if(showThinking) html+=`<div class="chat-msg ai"><span class="chat-msg-label">AI</span><div class="chat-thinking"><span>●</span><span>●</span><span>●</span></div></div>`;
+  box.innerHTML=html;
+  // FIX: re-attach download listeners after render
+  box.querySelectorAll('.chat-file-btn').forEach(btn=>{
+    btn.addEventListener('click',()=>downloadFile(btn.dataset.filename, btn.dataset.content));
+  });
+  box.scrollTop=box.scrollHeight;
+}
+
+function extractFileBlocks(text){
+  const blocks=[], re=/```([a-zA-Z0-9_.\\/-]+)\n([\s\S]*?)```/g; let m;
+  while((m=re.exec(text))!==null){
+    const info=m[1].trim();
+    if(/[./\\]/.test(info)||/\.(js|ts|py|php|html|css|java|go|rb|cs|cpp|c|sh|sql|json|yaml|yml|xml|txt|env|conf|ini|toml|rs|kt|swift|tf|dockerfile)$/i.test(info)){
+      blocks.push({filename:info.replace(/^.*[/\\]/,''),content:m[2]});
+    }
+  }
+  return blocks;
+}
+
+function downloadFile(filename,content){
+  const blob=new Blob([content],{type:'text/plain'});
+  const url=URL.createObjectURL(blob);
+  const a=Object.assign(document.createElement('a'),{href:url,download:filename});
+  a.click(); URL.revokeObjectURL(url);
+}
+
+function renderMarkdown(text){
+  let out=text
+    .replace(/```([^\n]*)\n([\s\S]*?)```/g,(_,lang,code)=>{
+      const ll=lang.trim()?`<span style="color:var(--text-dim);font-size:0.65rem;letter-spacing:1px;">${esc(lang.trim())}</span><br>`:'';
+      return `<pre>${ll}<code>${esc(code)}</code></pre>`;
+    })
+    .replace(/`([^`\n]+)`/g,(_,c)=>`<code>${esc(c)}</code>`)
+    .replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>')
+    .replace(/^### (.+)$/gm,'<strong style="color:var(--text-pri)">$1</strong>')
+    .replace(/^## (.+)$/gm,'<strong style="color:var(--text-pri);font-size:0.9rem">$1</strong>')
+    .replace(/^# (.+)$/gm,'<strong style="color:var(--accent);font-size:0.95rem">$1</strong>')
+    .replace(/^\d+\. (.+)$/gm,(_,item)=>`• ${item}`)
+    .replace(/^[-*] (.+)$/gm,(_,item)=>`• ${item}`)
+    .replace(/\n/g,'<br>');
+  out=out.replace(/<pre>([\s\S]*?)<\/pre>/g,(_,inner)=>`<pre>${inner.replace(/<br>/g,'\n')}</pre>`);
+  return out;
+}
+
+/* ── SCAN CHAT ─────────────────────────── */
+function toggleScanChat(){ document.getElementById('scanChatSection').classList.toggle('open'); }
+
+function quickScanAsk(question){
+  const cs=document.getElementById('scanChatSection');
+  if(!cs.classList.contains('open')) cs.classList.add('open');
+  document.getElementById('scanChatInput').value=question;
+  sendScanChat();
+}
+
+async function sendScanChat(){
+  const apiKey=document.getElementById('apiKey').value.trim();
+  if(!apiKey){alert('Please enter your API key first.');return;}
+  const inputEl=document.getElementById('scanChatInput');
+  const question=inputEl.value.trim(); if(!question) return;
+  const provider=getProvider(), model=getModel();
+  scanChatState.history.push({role:'user',content:question});
+  inputEl.value='';
+  renderScanChatHistory(true);
+  const sendBtn=document.getElementById('scanChatSendBtn'); sendBtn.disabled=true;
+  const sysPrompt=buildScanChatSystem();
+  const contextMsg=scanChatState.history.length>1?
+    scanChatState.history.slice(0,-1).map(m=>(m.role==='user'?'User: ':'Assistant: ')+m.content).join('\n\n')+'\n\nUser: '+question:
+    question;
+  const onWait=msg=>{
+    const box=document.getElementById('scanChatMsgs');
+    const thinking=box&&box.querySelector('.chat-thinking');
+    if(thinking) thinking.innerHTML=`<span style="color:var(--c-high)">${esc(msg)}</span>`;
+  };
+  try{
+    const {text}=await callAI(apiKey,provider,model,sysPrompt,contextMsg,1,onWait);
+    scanChatState.history.push({role:'assistant',content:text});
+    renderScanChatHistory(false);
+  }catch(err){
+    scanChatState.history.push({role:'assistant',content:'Error: '+err.message});
+    renderScanChatHistory(false);
+  }finally{sendBtn.disabled=false;}
+}
+
+function buildScanChatSystem(){
+  const counts={critical:0,high:0,medium:0,low:0,info:0};
+  allFindings.forEach(f=>counts[f.severity]++);
+  const scannedFiles=[...new Set(allFindings.map(f=>f.file).filter(Boolean))].join(', ');
+  const findingsList=allFindings.map((f,i)=>`[${i+1}] ${(f.severity||'').toUpperCase()} — ${f.title||'Unknown'} (${f.file||'unknown'})\n  Description: ${f.description||''}\n  Exploit: ${f.exploit||''}\n  Impact: ${f.impact||''}\n  Fix: ${f.fix||''}`).join('\n\n');
+  return `You are a senior cybersecurity consultant reviewing an automated security scan.\n\nSCAN SUMMARY:\n- Total: ${allFindings.length}\n- Critical: ${counts.critical} | High: ${counts.high} | Medium: ${counts.medium} | Low: ${counts.low} | Info: ${counts.info}\n- Files: ${scannedFiles||'N/A'}\n\nALL FINDINGS:\n${findingsList||'No findings.'}\n\nAnswer thoroughly with actionable advice. Use markdown and fenced code blocks for examples.`;
+}
+
+function renderScanChatHistory(showThinking){
+  const box=document.getElementById('scanChatMsgs'); if(!box) return;
+  let html='';
+  for(const msg of scanChatState.history){
+    if(msg.role==='user'){
+      html+=`<div class="chat-msg user"><span class="chat-msg-label">You</span><div class="chat-bubble">${esc(msg.content)}</div></div>`;
+    } else {
+      const fileBlocks=extractFileBlocks(msg.content);
+      html+=`<div class="chat-msg ai"><span class="chat-msg-label">AI</span><div class="chat-bubble">${renderMarkdown(msg.content)}</div>`;
+      fileBlocks.forEach(fb=>{ html+=`<button class="chat-file-btn" data-filename="${esc(fb.filename)}" data-content="${esc(fb.content)}">↓ Download ${esc(fb.filename)}</button>`; });
+      html+='</div>';
+    }
+  }
+  if(showThinking) html+=`<div class="chat-msg ai"><span class="chat-msg-label">AI</span><div class="chat-thinking"><span>●</span><span>●</span><span>●</span></div></div>`;
+  box.innerHTML=html;
+  box.querySelectorAll('.chat-file-btn').forEach(btn=>{
+    btn.addEventListener('click',()=>downloadFile(btn.dataset.filename,btn.dataset.content));
+  });
+  box.scrollTop=box.scrollHeight;
+}
+
+/* ── EXPORT ────────────────────────────── */
+function exportJSON(){
+  const report={tool:'VulnScan',generated:new Date().toISOString(),files_scanned:files.map(f=>f.name),total_findings:allFindings.length,summary:{critical:allFindings.filter(f=>f.severity==='critical').length,high:allFindings.filter(f=>f.severity==='high').length,medium:allFindings.filter(f=>f.severity==='medium').length,low:allFindings.filter(f=>f.severity==='low').length,info:allFindings.filter(f=>f.severity==='info').length},findings:allFindings};
+  const blob=new Blob([JSON.stringify(report,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=Object.assign(document.createElement('a'),{href:url,download:`vulnscan-${Date.now()}.json`});
+  a.click(); URL.revokeObjectURL(url);
+}
+
+/* ── UTILS ─────────────────────────────── */
+function toggleApiInfo(){ document.getElementById('apiInfoPopup').classList.toggle('show'); }
+function showError(msg){ document.getElementById('errorBody').textContent=msg; show('errorBox'); }
+function show(id){ document.getElementById(id).classList.add('show'); }
+function hide(id){ document.getElementById(id).classList.remove('show'); }
+function toggle(id,on){ document.getElementById(id).classList.toggle('show',on); }
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+function trunc(s,n){ return s.length>n?s.slice(0,n)+'…':s; }
+function fmt(text){ return text.split('\n').map(l=>l.replace(/`([^`]+)`/g,'<code>$1</code>')).join('<br>'); }
+</script>
+</body>
+</html>
