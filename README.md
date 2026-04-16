@@ -31,7 +31,7 @@ It sends your code to AI APIs (Groq, OpenAI, etc.) and asks them to find vulnera
 
 ## ⚠️ Disclaimer
 
-This tool is for **lulz and educational purposes**. Don't trust your security to an AI slop generator cracked by a random guy on the internet.
+This tool is for **fun and educational purposes**. Don't trust your security to an AI slop generator cracked by a random guy on the internet.
 
 Use real tools like Semgrep, SonarQube, or actually learn security.
 
